@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduAnalysis Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-slate-900 text-slate-100 font-sans antialiased">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-slate-800 border-r border-slate-700 flex flex-col">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-teal-400">
+                    🎓 EduAnalytics
+                </h1>
+            </div>
+            <nav class="flex-1 px-4 space-y-2">
+                <a href="/" class="block px-4 py-2.5 rounded hover:bg-slate-700 transition duration-200">
+                    📊 Overview
+                </a>
+                <a href="/charts" class="block px-4 py-2.5 rounded hover:bg-slate-700 transition duration-200">
+                    📈 Visuals
+                </a>
+                <a href="/predict" class="block px-4 py-2.5 rounded hover:bg-slate-700 transition duration-200">
+                    🔮 Predict Score
+                </a>
+            </nav>
+            <div class="p-4 border-t border-slate-700">
+                <p class="text-xs text-slate-400">v1.0.0 | Flask Dashboard</p>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-8">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+</body>
+
+</html>

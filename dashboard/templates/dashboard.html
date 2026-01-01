@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8">
+    <h2 class="text-3xl font-bold">Dashboard Overview</h2>
+    <p class="text-slate-400">Student Performance Metrics</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-sm font-uppercase text-slate-400">Total Students</h3>
+        <p class="text-3xl font-bold text-blue-400">{{ stats.total_students }}</p>
+    </div>
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-sm font-uppercase text-slate-400">Avg Math Score</h3>
+        <p class="text-3xl font-bold text-teal-400">{{ stats.avg_math }}</p>
+    </div>
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-sm font-uppercase text-slate-400">Avg Reading</h3>
+        <p class="text-3xl font-bold text-purple-400">{{ stats.avg_reading }}</p>
+    </div>
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-sm font-uppercase text-slate-400">Test Prep Rate</h3>
+        <p class="text-3xl font-bold text-pink-400">{{ stats.test_prep_rate }}%</p>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-lg font-bold mb-4">Gender Distribution</h3>
+        <canvas id="genderChart"></canvas>
+    </div>
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-lg font-bold mb-4">Ethnicity Breakdown</h3>
+        <canvas id="ethnicityChart"></canvas>
+    </div>
+</div>
+
+<!-- Hidden Data Islands -->
+<script id="gender-data" type="application/json">
+    {{ gender_counts | tojson | safe }}
+</script>
+<script id="ethnicity-data" type="application/json">
+    {{ ethnicity_counts | tojson | safe }}
+</script>
+
+<script>
+    // Prepare Data
+    const genderData = JSON.parse(document.getElementById('gender-data').textContent);
+    const ethnicityData = JSON.parse(document.getElementById('ethnicity-data').textContent);
+
+    // Gender Chart
+    new Chart(document.getElementById('genderChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(genderData),
+            datasets: [{
+                data: Object.values(genderData),
+                backgroundColor: ['#3b82f6', '#ec4899', '#10b981'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: '#94a3b8' } }
+            }
+        }
+    });
+
+    // Ethnicity Chart
+    new Chart(document.getElementById('ethnicityChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(ethnicityData),
+            datasets: [{
+                label: 'Students',
+                data: Object.values(ethnicityData),
+                backgroundColor: '#8b5cf6',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+</script>
+{% endblock %}

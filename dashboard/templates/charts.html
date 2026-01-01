@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8">
+    <h2 class="text-3xl font-bold">Advanced Analysis</h2>
+    <p class="text-slate-400">Deep dive into Regression & Clustering Models.</p>
+</div>
+
+<!-- R2 Scores Section -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-xs font-bold uppercase text-slate-400">Linear Regression R²</h3>
+        <p id="r2-lr" class="text-3xl font-bold text-blue-400 mt-2">--</p>
+    </div>
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-xs font-bold uppercase text-slate-400">KNN Regressor R²</h3>
+        <p id="r2-knn" class="text-3xl font-bold text-orange-400 mt-2">--</p>
+    </div>
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-xs font-bold uppercase text-slate-400">Random Forest R²</h3>
+        <p id="r2-rf" class="text-3xl font-bold text-green-400 mt-2">--</p>
+    </div>
+</div>
+
+<!-- Scatter Plots Section -->
+<div class="grid grid-cols-1 gap-8 mb-8">
+
+    <!-- Model Comparison Scatter -->
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-xl font-bold mb-4 text-blue-400">Actual vs Predicted Scores</h3>
+        <p class="text-slate-400 text-sm mb-4">Comparing Linear Regression vs KNN (Notebook Replication) vs Random
+            Forest.</p>
+        <div class="relative h-96 w-full">
+            <canvas id="regressionChart"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- Clustering Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+    <!-- Elbow Method -->
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-xl font-bold mb-4 text-pink-400">Elbow Method</h3>
+        <p class="text-slate-400 text-sm mb-4">Determining optimal clusters (k=5).</p>
+        <canvas id="elbowChart"></canvas>
+    </div>
+
+    <!-- Cluster Visualization -->
+    <div class="bg-slate-800 p-6 rounded-lg shadow-lg border border-slate-700">
+        <h3 class="text-xl font-bold mb-4 text-purple-400">Student Clusters</h3>
+        <p class="text-slate-400 text-sm mb-4">Segmentation based on performance.</p>
+        <canvas id="clusterChart"></canvas>
+    </div>
+
+</div>
+
+<!-- Data injection -->
+<script id="chart-data" type="application/json">
+    {{ data | tojson | safe }}
+</script>
+
+<script>
+    const rawData = JSON.parse(document.getElementById('chart-data').textContent);
+
+    // --- Display R2 Scores ---
+    document.getElementById('r2-lr').textContent = rawData.r2_lr ? rawData.r2_lr.toFixed(4) : "N/A";
+    document.getElementById('r2-knn').textContent = rawData.r2_knn ? rawData.r2_knn.toFixed(4) : "N/A";
+    // document.getElementById('r2-rf').textContent = rawData.r2_rf ? rawData.r2_rf.toFixed(4) : "N/A";
+
+    // --- 1. Elbow Chart ---
+    const wcss = rawData.wcss;
+    const k_values = Array.from({ length: wcss.length }, (_, i) => i + 1);
+
+    new Chart(document.getElementById('elbowChart'), {
+        type: 'line',
+        data: {
+            labels: k_values,
+            datasets: [{
+                label: 'WCSS (Inertia)',
+                data: wcss,
+                borderColor: '#ec4899', // Pink
+                backgroundColor: 'rgba(236, 72, 153, 0.2)',
+                tension: 0.4,
+                pointRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' }, title: { display: true, text: 'WCSS', color: '#cbd5e1' } },
+                x: { ticks: { color: '#94a3b8' }, grid: { display: false }, title: { display: true, text: 'Number of Clusters (k)', color: '#cbd5e1' } }
+            }
+        }
+    });
+
+    // --- 2. Regression Scatter (Actual vs Predicted) ---
+    // Prepare Scatter Data
+    // We will plot Actual (X) vs Predicted (Y)
+    // Blue = Linear Regression, Green = Random Forest
+
+    const y_test = rawData.y_test;
+    const y_lr = rawData.y_pred_lr;
+    const y_knn = rawData.y_pred_knn;
+    // const y_rf = rawData.y_pred_rf;
+
+    const lr_points = y_test.map((act, i) => ({ x: act, y: y_lr[i] }));
+    const knn_points = y_test.map((act, i) => ({ x: act, y: y_knn[i] }));
+    // const rf_points = y_test.map((act, i) => ({ x: act, y: y_rf[i] }));
+
+    new Chart(document.getElementById('regressionChart'), {
+        type: 'scatter',
+        data: {
+            datasets: [
+                {
+                    label: 'Linear Regression',
+                    data: lr_points,
+                    backgroundColor: 'rgba(59, 130, 246, 0.6)', // Blue
+                    pointRadius: 3
+                },
+                {
+                    label: 'KNN Regressor',
+                    data: knn_points,
+                    backgroundColor: 'rgba(251, 146, 60, 0.6)', // Orange
+                    pointRadius: 3,
+                    hidden: false
+                },
+                // Diagonal Line (Perfect Prediction)
+                {
+                    type: 'line',
+                    label: 'Perfect Fit',
+                    data: [{ x: 0, y: 0 }, { x: 100, y: 100 }],
+                    borderColor: '#ef4444',
+                    borderDash: [5, 5],
+                    pointRadius: 0
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                title: { display: true, text: 'Actual vs Predicted Math Scores (Notebook Replication)', color: '#94a3b8' }
+            },
+            scales: {
+                x: { title: { display: true, text: 'Actual Math Score', color: '#cbd5e1' }, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                y: { title: { display: true, text: 'Predicted Math Score', color: '#cbd5e1' }, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+            }
+        }
+    });
+
+    // --- 3. Clusters Chart (2D Projection) ---
+    // Plotting Scaled Math (X) vs Reading (Y)
+    const points = rawData.cluster_points; // [math, reading, writing]
+    const labels = rawData.cluster_labels;
+    const centers = rawData.cluster_centers;
+
+    // Create a dataset for each cluster (0 to 4)
+    const datasets = [];
+    const colors = ['#f87171', '#fbbf24', '#34d399', '#60a5fa', '#a78bfa']; // Red, Amber, Emerald, Blue, Violet
+
+    for (let k = 0; k < 5; k++) {
+        // Filter points belonging to cluster k
+        // We use index 0 (math) and 1 (reading) for visualization
+        const cluster_data = points
+            .map((pt, i) => (labels[i] === k ? { x: pt[0], y: pt[1] } : null))
+            .filter(pt => pt !== null);
+
+        datasets.push({
+            label: `Cluster ${k}`,
+            data: cluster_data,
+            backgroundColor: colors[k],
+            pointRadius: 3
+        });
+    }
+
+    // Add Centroids (Black Stars or Diamonds)
+    const centroid_data = centers.map(c => ({ x: c[0], y: c[1] }));
+    datasets.push({
+        label: 'Centroids',
+        data: centroid_data,
+        backgroundColor: '#ffffff',
+        borderColor: '#000000',
+        borderWidth: 2,
+        pointStyle: 'rectRot',
+        pointRadius: 8
+    });
+
+    new Chart(document.getElementById('clusterChart'), {
+        type: 'scatter',
+        data: { datasets: datasets },
+        options: {
+            responsive: true,
+            scales: {
+                x: { title: { display: true, text: 'Math Score (Scaled)', color: '#cbd5e1' }, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                y: { title: { display: true, text: 'Reading Score (Scaled)', color: '#cbd5e1' }, ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+            }
+        }
+    });
+
+</script>
+{% endblock %}
